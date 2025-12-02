@@ -1,0 +1,352 @@
+{% extends "base.html" %}
+
+{% block title %}{{ candidate.nombre or 'Candidato' }} - Detalle{% endblock %}
+
+{% block content %}
+<style>
+    .detail-container {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    
+    .back-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+    
+    .back-link {
+        color: #3b82f6;
+        text-decoration: none;
+        font-weight: 500;
+    }
+    
+    .back-link:hover {
+        text-decoration: underline;
+    }
+    
+    .candidate-header {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 2rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    
+    .candidate-name {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #1e293b;
+        margin: 0 0 0.5rem 0;
+    }
+    
+    .candidate-role {
+        font-size: 1.25rem;
+        color: #64748b;
+        margin: 0 0 1rem 0;
+    }
+    
+    .contact-info {
+        display: flex;
+        gap: 2rem;
+        flex-wrap: wrap;
+        margin-top: 1.5rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid #e2e8f0;
+    }
+    
+    .contact-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #475569;
+    }
+    
+    .details-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .detail-card {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 1.5rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    
+    .detail-card h3 {
+        margin: 0 0 1rem 0;
+        font-size: 1.125rem;
+        color: #1e293b;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .detail-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    
+    .detail-row:last-child {
+        border-bottom: none;
+    }
+    
+    .detail-label {
+        font-weight: 500;
+        color: #64748b;
+        font-size: 0.875rem;
+    }
+    
+    .detail-value {
+        color: #1e293b;
+        font-weight: 500;
+    }
+    
+    .tech-cloud {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    
+    .tech-tag {
+        padding: 0.5rem 1rem;
+        background: #e0f2fe;
+        color: #0369a1;
+        border-radius: 6px;
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+    
+    .status-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        font-weight: 600;
+        font-size: 0.875rem;
+    }
+    
+    .status-nuevo { background: #dbeafe; color: #1e40af; }
+    .status-contactado { background: #fef3c7; color: #92400e; }
+    .status-entrevista { background: #fce7f3; color: #831843; }
+    .status-contratado { background: #d1fae5; color: #065f46; }
+    .status-descartado { background: #fee2e2; color: #991b1b; }
+</style>
+
+<div class="detail-container">
+    <div class="back-nav">
+        <a href="/candidates" class="back-link">← Volver a la lista</a>
+    </div>
+    
+    <!-- Header del Candidato -->
+    <div class="candidate-header">
+        <h1 class="candidate-name">
+            {{ candidate.nombre or '' }} {{ candidate.apellidos or '' }}
+        </h1>
+        <p class="candidate-role">{{ candidate.rol_objetivo or 'Sin rol especificado' }}</p>
+        
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+            {% if candidate.seniority %}
+            <span class="status-badge" style="background: #fce7f3; color: #831843;">
+                {{ candidate.seniority }}
+            </span>
+            {% endif %}
+            
+            {% if candidate.estado %}
+            <span class="status-badge status-{{ candidate.estado }}">
+                Estado: {{ candidate.estado|title }}
+            </span>
+            {% endif %}
+            
+            {% if candidate.prioridad %}
+            <span class="status-badge" style="background: #f3f4f6; color: #374151;">
+                Prioridad: {{ candidate.prioridad|title }}
+            </span>
+            {% endif %}
+        </div>
+        
+        <div class="contact-info">
+            {% if candidate.email %}
+            <div class="contact-item">
+                <span>📧</span>
+                <a href="mailto:{{ candidate.email }}" style="color: #3b82f6;">{{ candidate.email }}</a>
+            </div>
+            {% endif %}
+            
+            {% if candidate.telefono %}
+            <div class="contact-item">
+                <span>📱</span>
+                <span>{{ candidate.telefono }}</span>
+            </div>
+            {% endif %}
+            
+            {% if candidate.ubicacion %}
+            <div class="contact-item">
+                <span>📍</span>
+                <span>{{ candidate.ubicacion }}</span>
+            </div>
+            {% endif %}
+            
+            {% if candidate.años_experiencia %}
+            <div class="contact-item">
+                <span>💼</span>
+                <span>{{ candidate.años_experiencia }} años de experiencia</span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Grid de Detalles -->
+    <div class="details-grid">
+        <!-- Tecnologías -->
+        <div class="detail-card">
+            <h3>💻 Tecnologías</h3>
+            {% if candidate.tecnologias %}
+            <div class="tech-cloud">
+                {% for tech in candidate.tecnologias %}
+                <span class="tech-tag">{{ tech }}</span>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color: #94a3b8;">No se especificaron tecnologías</p>
+            {% endif %}
+        </div>
+        
+        <!-- Idiomas -->
+        <div class="detail-card">
+            <h3>🌍 Idiomas</h3>
+            {% if candidate.idiomas %}
+            <ul style="margin: 0; padding-left: 1.25rem; color: #475569;">
+                {% for lang in candidate.idiomas %}
+                <li style="margin-bottom: 0.5rem;">{{ lang }}</li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p style="color: #94a3b8;">No se especificaron idiomas</p>
+            {% endif %}
+        </div>
+        
+        <!-- Información Adicional -->
+        <div class="detail-card">
+            <h3>📋 Información Adicional</h3>
+            
+            {% if candidate.disponibilidad %}
+            <div class="detail-row">
+                <span class="detail-label">Disponibilidad</span>
+                <span class="detail-value">{{ candidate.disponibilidad }}</span>
+            </div>
+            {% endif %}
+            
+            {% if candidate.tipo_disponibilidad %}
+            <div class="detail-row">
+                <span class="detail-label">Tipo</span>
+                <span class="detail-value">{{ candidate.tipo_disponibilidad }}</span>
+            </div>
+            {% endif %}
+            
+            {% if candidate.salario_deseado %}
+            <div class="detail-row">
+                <span class="detail-label">Salario Deseado</span>
+                <span class="detail-value">{{ candidate.salario_deseado }}</span>
+            </div>
+            {% endif %}
+            
+            {% if candidate.fecha_registro %}
+            <div class="detail-row">
+                <span class="detail-label">Fecha Registro</span>
+                <span class="detail-value">{{ candidate.fecha_registro.strftime('%d/%m/%Y %H:%M') }}</span>
+            </div>
+            {% endif %}
+            
+            {% if not candidate.disponibilidad and not candidate.salario_deseado %}
+            <p style="color: #94a3b8;">No hay información adicional disponible</p>
+            {% endif %}
+        </div>
+        
+        <!-- Fuentes -->
+        <div class="detail-card">
+            <h3>📁 Fuentes</h3>
+            
+            {% if candidate.fuente_cv %}
+            <div class="detail-row">
+                <span class="detail-label">CV Original</span>
+                <span class="detail-value" style="font-size: 0.875rem;">{{ candidate.fuente_cv }}</span>
+            </div>
+            {% endif %}
+            
+            {% if candidate.fuente_rol %}
+            <div class="detail-row">
+                <span class="detail-label">Descripción Rol</span>
+                <span class="detail-value" style="font-size: 0.875rem;">{{ candidate.fuente_rol }}</span>
+            </div>
+            {% endif %}
+            
+            <div class="detail-row">
+                <span class="detail-label">ID</span>
+                <span class="detail-value" style="font-size: 0.75rem; font-family: monospace;">{{ candidate.id }}</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tags -->
+    {% if candidate.tags %}
+    <div class="detail-card">
+        <h3>🏷️ Tags</h3>
+        <div class="tech-cloud">
+            {% for tag in candidate.tags %}
+            <span class="tech-tag" style="background: #fef3c7; color: #92400e;">{{ tag }}</span>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Notas -->
+    {% if candidate.notas %}
+    <div class="detail-card" style="margin-top: 1.5rem;">
+        <h3>📝 Notas</h3>
+        <div style="background: #f8fafc; padding: 1rem; border-radius: 6px; color: #475569;">
+            {{ candidate.notas }}
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Experiencia Detallada (si está en raw_json) -->
+    {% if candidate.raw_json and candidate.raw_json.experiencia %}
+    <div class="detail-card" style="margin-top: 1.5rem; grid-column: 1 / -1;">
+        <h3>💼 Experiencia Profesional</h3>
+        {% for exp in candidate.raw_json.experiencia %}
+        <div style="border-left: 3px solid #3b82f6; padding-left: 1rem; margin-bottom: 1.5rem;">
+            <h4 style="margin: 0 0 0.25rem 0; color: #1e293b;">
+                {{ exp.cargo or 'Sin cargo' }}
+            </h4>
+            <p style="margin: 0 0 0.5rem 0; color: #64748b; font-size: 0.9375rem;">
+                {{ exp.empresa or 'Sin empresa' }} • 
+                {{ exp.fecha_inicio or '?' }} - {{ exp.fecha_fin or 'Actual' }}
+            </p>
+            {% if exp.descripcion %}
+            <p style="margin: 0.5rem 0; color: #475569; font-size: 0.9375rem;">
+                {{ exp.descripcion }}
+            </p>
+            {% endif %}
+            {% if exp.tecnologias %}
+            <div style="margin-top: 0.5rem;">
+                {% for tech in exp.tecnologias %}
+                <span style="display: inline-block; padding: 0.25rem 0.5rem; background: #e0f2fe; color: #0369a1; border-radius: 4px; font-size: 0.75rem; margin-right: 0.25rem;">
+                    {{ tech }}
+                </span>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

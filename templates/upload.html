@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+
+{% block title %}Subir CV - CV Formatter{% endblock %}
+
+{% block content %}
+<style>
+    .upload-container {
+        max-width: 800px;
+        margin: 2rem auto;
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 2rem;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    
+    .upload-form {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+    
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .form-group label {
+        font-weight: 600;
+        color: #1e293b;
+        font-size: 0.9375rem;
+    }
+    
+    .form-group input[type="file"] {
+        padding: 0.75rem;
+        border: 2px dashed #cbd5e1;
+        border-radius: 8px;
+        background: #f8fafc;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .form-group input[type="file"]:hover {
+        border-color: #3b82f6;
+        background: #f0f9ff;
+    }
+    
+    .help-text {
+        font-size: 0.875rem;
+        color: #64748b;
+    }
+    
+    .submit-btn {
+        padding: 1rem 2rem;
+        background: #3b82f6;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    
+    .submit-btn:hover {
+        background: #2563eb;
+    }
+    
+    .submit-btn:disabled {
+        background: #94a3b8;
+        cursor: not-allowed;
+    }
+    
+    .back-link {
+        display: inline-block;
+        margin-bottom: 1.5rem;
+        color: #3b82f6;
+        text-decoration: none;
+        font-weight: 500;
+    }
+    
+    .back-link:hover {
+        text-decoration: underline;
+    }
+    
+    .info-box {
+        background: #f0f9ff;
+        border-left: 4px solid #3b82f6;
+        padding: 1rem;
+        border-radius: 4px;
+        margin-top: 1.5rem;
+    }
+    
+    .info-box h3 {
+        margin: 0 0 0.5rem 0;
+        font-size: 1rem;
+        color: #1e293b;
+    }
+    
+    .info-box ul {
+        margin: 0;
+        padding-left: 1.25rem;
+        color: #475569;
+    }
+</style>
+
+<a href="/" class="back-link">← Volver al Dashboard</a>
+
+<div class="upload-container">
+    <h1 style="margin-top: 0;">📤 Subir Nuevo CV</h1>
+    <p style="color: #64748b; margin-bottom: 2rem;">
+        Sube un CV en PDF y la descripción del rol para procesarlo automáticamente.
+    </p>
+    
+    <form id="uploadForm" class="upload-form" enctype="multipart/form-data">
+        <div class="form-group">
+            <label for="cv_pdf">📄 CV del Candidato (PDF) *</label>
+            <input type="file" id="cv_pdf" name="cv_pdf" accept=".pdf" required>
+            <span class="help-text">El CV será procesado con GPT para extraer información estructurada.</span>
+        </div>
+        
+        <div class="form-group">
+            <label for="rol_txt">💼 Descripción del Rol (TXT) *</label>
+            <input type="file" id="rol_txt" name="rol_txt" accept=".txt" required>
+            <span class="help-text">Descripción del puesto para generar el email de presentación.</span>
+        </div>
+        
+        <div class="form-group">
+            <label for="plantilla_pdf">📋 Plantilla Email (PDF) - Opcional</label>
+            <input type="file" id="plantilla_pdf" name="plantilla_pdf" accept=".pdf">
+            <span class="help-text">Plantilla personalizada para el email (opcional).</span>
+        </div>
+        
+        <button type="submit" class="submit-btn" id="submitBtn">
+            Procesar CV y Generar Documentos
+        </button>
+        
+        <div id="progressBar" style="display: none; background: #e2e8f0; height: 8px; border-radius: 4px; overflow: hidden;">
+            <div style="width: 0%; height: 100%; background: #3b82f6; transition: width 0.3s;" id="progressFill"></div>
+        </div>
+        
+        <div id="statusMessage" style="display: none; padding: 1rem; border-radius: 6px; font-weight: 500;"></div>
+    </form>
+    
+    <div class="info-box">
+        <h3>ℹ️ ¿Qué hace este proceso?</h3>
+        <ul>
+            <li>Extrae texto del CV en PDF usando OCR</li>
+            <li>Analiza el CV con GPT para extraer datos estructurados</li>
+            <li>Guarda el candidato en la base de datos configurada</li>
+            <li>Genera un informe DOCX formateado</li>
+            <li>Crea un email de presentación personalizado</li>
+            <li>Descarga un ZIP con todos los documentos</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const submitBtn = document.getElementById('submitBtn');
+    const progressBar = document.getElementById('progressBar');
+    const progressFill = document.getElementById('progressFill');
+    const statusMessage = document.getElementById('statusMessage');
+    
+    const formData = new FormData();
+    formData.append('cv_pdf', document.getElementById('cv_pdf').files[0]);
+    formData.append('rol_txt', document.getElementById('rol_txt').files[0]);
+    
+    const plantilla = document.getElementById('plantilla_pdf').files[0];
+    if (plantilla) {
+        formData.append('plantilla_pdf', plantilla);
+    }
+    
+    // Deshabilitar botón y mostrar progreso
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Procesando...';
+    progressBar.style.display = 'block';
+    statusMessage.style.display = 'none';
+    
+    // Simular progreso
+    let progress = 0;
+    const progressInterval = setInterval(() => {
+        progress += 5;
+        if (progress <= 90) {
+            progressFill.style.width = progress + '%';
+        }
+    }, 500);
+    
+    try {
+        const response = await fetch('/process', {
+            method: 'POST',
+            body: formData
+        });
+        
+        clearInterval(progressInterval);
+        progressFill.style.width = '100%';
+        
+        if (response.ok) {
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'cv_resultados.zip';
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            
+            statusMessage.style.display = 'block';
+            statusMessage.style.background = '#d1fae5';
+            statusMessage.style.color = '#065f46';
+            statusMessage.textContent = '✅ ¡CV procesado exitosamente! Descargando archivos...';
+            
+            // Resetear formulario después de 2 segundos
+            setTimeout(() => {
+                document.getElementById('uploadForm').reset();
+                progressBar.style.display = 'none';
+                statusMessage.style.display = 'none';
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Procesar CV y Generar Documentos';
+                progressFill.style.width = '0%';
+            }, 3000);
+        } else {
+            throw new Error('Error al procesar el CV');
+        }
+    } catch (error) {
+        clearInterval(progressInterval);
+        
+        statusMessage.style.display = 'block';
+        statusMessage.style.background = '#fee2e2';
+        statusMessage.style.color = '#991b1b';
+        statusMessage.textContent = '❌ Error al procesar el CV. Por favor, intenta de nuevo.';
+        
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Procesar CV y Generar Documentos';
+        progressBar.style.display = 'none';
+        progressFill.style.width = '0%';
+    }
+});
+</script>
+
+{% endblock %}

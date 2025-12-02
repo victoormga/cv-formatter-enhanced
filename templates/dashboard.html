@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - CV Formatter{% endblock %}
+
+{% block content %}
+<style>
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .stat-card {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 1.5rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    
+    .stat-card h3 {
+        margin: 0 0 0.5rem 0;
+        font-size: 0.875rem;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    
+    .stat-value {
+        font-size: 2.25rem;
+        font-weight: bold;
+        color: #1e293b;
+        margin: 0;
+    }
+    
+    .stat-label {
+        font-size: 0.875rem;
+        color: #64748b;
+        margin-top: 0.25rem;
+    }
+    
+    .section {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    
+    .section h2 {
+        margin-top: 0;
+        margin-bottom: 1rem;
+        font-size: 1.25rem;
+        color: #1e293b;
+    }
+    
+    .tech-bar {
+        display: flex;
+        align-items: center;
+        margin-bottom: 0.75rem;
+    }
+    
+    .tech-label {
+        width: 150px;
+        font-size: 0.875rem;
+        color: #475569;
+    }
+    
+    .tech-bar-container {
+        flex: 1;
+        height: 24px;
+        background: #f1f5f9;
+        border-radius: 4px;
+        overflow: hidden;
+        position: relative;
+    }
+    
+    .tech-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #3b82f6, #2563eb);
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding-right: 8px;
+        color: white;
+        font-size: 0.75rem;
+        font-weight: 600;
+        transition: width 0.3s ease;
+    }
+    
+    .action-buttons {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+        flex-wrap: wrap;
+    }
+    
+    .btn {
+        padding: 0.75rem 1.5rem;
+        border-radius: 6px;
+        text-decoration: none;
+        font-weight: 500;
+        transition: all 0.2s;
+        border: none;
+        cursor: pointer;
+        font-size: 0.9375rem;
+    }
+    
+    .btn-primary {
+        background: #3b82f6;
+        color: white;
+    }
+    
+    .btn-primary:hover {
+        background: #2563eb;
+    }
+    
+    .btn-secondary {
+        background: #64748b;
+        color: white;
+    }
+    
+    .btn-secondary:hover {
+        background: #475569;
+    }
+    
+    .estado-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        margin-right: 0.5rem;
+    }
+    
+    .estado-nuevo { background: #dbeafe; color: #1e40af; }
+    .estado-contactado { background: #fef3c7; color: #92400e; }
+    .estado-entrevista { background: #fce7f3; color: #831843; }
+    .estado-contratado { background: #d1fae5; color: #065f46; }
+    .estado-descartado { background: #fee2e2; color: #991b1b; }
+</style>
+
+<h1 style="margin-bottom: 2rem;">📊 Dashboard de Candidatos</h1>
+
+<!-- Métricas Principales -->
+<div class="dashboard-grid">
+    <div class="stat-card">
+        <h3>Total Candidatos</h3>
+        <p class="stat-value">{{ stats.total }}</p>
+        <p class="stat-label">en la base de datos</p>
+    </div>
+    
+    <div class="stat-card">
+        <h3>Tecnologías Únicas</h3>
+        <p class="stat-value">{{ stats.top_tecnologias|length }}</p>
+        <p class="stat-label">identificadas</p>
+    </div>
+    
+    <div class="stat-card">
+        <h3>Nuevos</h3>
+        <p class="stat-value">{{ stats.por_estado.get('nuevo', 0) }}</p>
+        <p class="stat-label">sin contactar</p>
+    </div>
+    
+    <div class="stat-card">
+        <h3>En Proceso</h3>
+        <p class="stat-value">{{ stats.por_estado.get('contactado', 0) + stats.por_estado.get('entrevista', 0) }}</p>
+        <p class="stat-label">contactados/entrevistas</p>
+    </div>
+</div>
+
+<!-- Top Tecnologías -->
+<div class="section">
+    <h2>🔥 Top 10 Tecnologías</h2>
+    {% if stats.top_tecnologias %}
+        {% set max_count = stats.top_tecnologias[0][1] %}
+        {% for tech, count in stats.top_tecnologias %}
+        <div class="tech-bar">
+            <div class="tech-label">{{ tech }}</div>
+            <div class="tech-bar-container">
+                <div class="tech-bar-fill" style="width: {{ (count / max_count * 100)|int }}%">
+                    {{ count }}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p style="color: #64748b;">No hay datos de tecnologías todavía.</p>
+    {% endif %}
+</div>
+
+<!-- Distribución por Seniority -->
+<div class="section">
+    <h2>👥 Distribución por Seniority</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem;">
+        {% for sen, count in stats.por_seniority.items() %}
+        <div style="text-align: center; padding: 1rem; background: #f8fafc; border-radius: 6px;">
+            <div style="font-size: 1.75rem; font-weight: bold; color: #1e293b;">{{ count }}</div>
+            <div style="font-size: 0.875rem; color: #64748b; margin-top: 0.25rem;">{{ sen }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Estados de Candidatos -->
+<div class="section">
+    <h2>📋 Estados de Candidatos</h2>
+    <div style="display: flex; flex-wrap: wrap; gap: 1rem;">
+        {% for estado, count in stats.por_estado.items() %}
+        <div class="estado-badge estado-{{ estado }}">
+            {{ estado|title }}: {{ count }}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Acciones Rápidas -->
+<div class="action-buttons">
+    <a href="/upload" class="btn btn-primary">📤 Subir Nuevo CV</a>
+    <a href="/candidates" class="btn btn-secondary">👥 Ver Todos los Candidatos</a>
+</div>
+
+<div style="margin-top: 2rem; padding: 1rem; background: #f0f9ff; border-left: 4px solid #3b82f6; border-radius: 4px;">
+    <strong>💡 Consejo:</strong> Usa los filtros avanzados en la sección de candidatos para encontrar perfiles específicos rápidamente.
+</div>
+
+{% endblock %}

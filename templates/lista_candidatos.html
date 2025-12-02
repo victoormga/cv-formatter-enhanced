@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+
+{% block title %}Candidatos - CV Formatter{% endblock %}
+
+{% block content %}
+<style>
+    .search-container {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    
+    .search-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+    
+    .search-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+    
+    .search-field label {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #475569;
+    }
+    
+    .search-field input, .search-field select {
+        padding: 0.5rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-size: 0.9375rem;
+    }
+    
+    .search-field input:focus, .search-field select:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    
+    .btn-search {
+        padding: 0.5rem 1.5rem;
+        background: #3b82f6;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    
+    .btn-search:hover {
+        background: #2563eb;
+    }
+    
+    .btn-clear {
+        padding: 0.5rem 1.5rem;
+        background: #64748b;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    
+    .btn-clear:hover {
+        background: #475569;
+    }
+    
+    .results-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+    
+    .candidates-table {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    
+    .candidates-table table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .candidates-table th {
+        background: #f8fafc;
+        padding: 0.75rem 1rem;
+        text-align: left;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #475569;
+        border-bottom: 2px solid #e2e8f0;
+    }
+    
+    .candidates-table td {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 0.9375rem;
+        color: #1e293b;
+    }
+    
+    .candidates-table tr:hover {
+        background: #f8fafc;
+    }
+    
+    .candidate-name {
+        font-weight: 600;
+        color: #1e293b;
+    }
+    
+    .tech-badge {
+        display: inline-block;
+        padding: 0.25rem 0.5rem;
+        background: #e0f2fe;
+        color: #0369a1;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        margin-right: 0.25rem;
+        margin-bottom: 0.25rem;
+    }
+    
+    .seniority-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+    
+    .seniority-junior { background: #dbeafe; color: #1e40af; }
+    .seniority-semi-senior { background: #fef3c7; color: #92400e; }
+    .seniority-senior { background: #fce7f3; color: #831843; }
+    
+    .view-link {
+        color: #3b82f6;
+        text-decoration: none;
+        font-weight: 500;
+    }
+    
+    .view-link:hover {
+        text-decoration: underline;
+    }
+    
+    .no-results {
+        text-align: center;
+        padding: 3rem 1rem;
+        color: #64748b;
+    }
+</style>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+    <h1 style="margin: 0;">👥 Base de Datos de Candidatos</h1>
+    <a href="/" style="color: #3b82f6; text-decoration: none; font-weight: 500;">← Volver al Dashboard</a>
+</div>
+
+<!-- Búsqueda Avanzada -->
+<div class="search-container">
+    <h2 style="margin-top: 0; font-size: 1.125rem;">🔍 Búsqueda Avanzada</h2>
+    
+    <form method="get">
+        <div class="search-grid">
+            <div class="search-field">
+                <label for="q">Búsqueda General</label>
+                <input type="text" id="q" name="q" value="{{ q }}" placeholder="Nombre, email, ubicación...">
+            </div>
+            
+            <div class="search-field">
+                <label for="tecnologia">Tecnología</label>
+                <select id="tecnologia" name="tecnologia">
+                    <option value="">Todas</option>
+                    {% for tech in tecnologias_disponibles %}
+                    <option value="{{ tech }}" {% if tecnologia == tech %}selected{% endif %}>{{ tech }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="search-field">
+                <label for="idioma">Idioma</label>
+                <select id="idioma" name="idioma">
+                    <option value="">Todos</option>
+                    {% for lang in idiomas_disponibles %}
+                    <option value="{{ lang }}" {% if idioma == lang %}selected{% endif %}>{{ lang }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="search-field">
+                <label for="seniority">Seniority</label>
+                <select id="seniority" name="seniority">
+                    <option value="">Todos</option>
+                    {% for sen in seniorities_disponibles %}
+                    <option value="{{ sen }}" {% if seniority == sen %}selected{% endif %}>{{ sen }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="search-field">
+                <label for="estado">Estado</label>
+                <select id="estado" name="estado">
+                    <option value="">Todos</option>
+                    {% for est in estados_disponibles %}
+                    <option value="{{ est }}" {% if estado == est %}selected{% endif %}>{{ est|title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="search-field">
+                <label for="min_experiencia">Años Mín. Experiencia</label>
+                <input type="number" id="min_experiencia" name="min_experiencia" value="{{ min_experiencia }}" min="0" step="0.5" placeholder="Ej: 2">
+            </div>
+        </div>
+        
+        <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+            <button type="submit" class="btn-search">🔍 Buscar</button>
+            <a href="/candidates" class="btn-clear">✖ Limpiar</a>
+        </div>
+    </form>
+</div>
+
+<!-- Resultados -->
+<div class="results-header">
+    <div>
+        <strong style="font-size: 1.125rem; color: #1e293b;">{{ candidates|length }}</strong>
+        <span style="color: #64748b;">candidatos encontrados</span>
+    </div>
+</div>
+
+{% if candidates %}
+<div class="candidates-table">
+    <table>
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Rol</th>
+                <th>Seniority</th>
+                <th>Tecnologías</th>
+                <th>Idiomas</th>
+                <th>Exp.</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for c in candidates %}
+            <tr>
+                <td>
+                    <div class="candidate-name">{{ c.nombre or '' }} {{ c.apellidos or '' }}</div>
+                    {% if c.email %}
+                    <div style="font-size: 0.875rem; color: #64748b;">{{ c.email }}</div>
+                    {% endif %}
+                </td>
+                <td>{{ c.rol_objetivo or '-' }}</td>
+                <td>
+                    {% if c.seniority %}
+                    <span class="seniority-badge seniority-{{ c.seniority.lower().replace(' ', '-') }}">
+                        {{ c.seniority }}
+                    </span>
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+                <td>
+                    {% for tech in c.tecnologias[:3] %}
+                    <span class="tech-badge">{{ tech }}</span>
+                    {% endfor %}
+                    {% if c.tecnologias|length > 3 %}
+                    <span style="font-size: 0.75rem; color: #64748b;">+{{ c.tecnologias|length - 3 }} más</span>
+                    {% endif %}
+                </td>
+                <td style="font-size: 0.875rem;">
+                    {{ c.idiomas[:2]|join(', ') }}
+                    {% if c.idiomas|length > 2 %}...{% endif %}
+                </td>
+                <td>{{ c.años_experiencia or '-' }}</td>
+                <td>
+                    <span style="padding: 0.25rem 0.5rem; background: #f1f5f9; border-radius: 4px; font-size: 0.75rem;">
+                        {{ c.estado or 'nuevo' }}
+                    </span>
+                </td>
+                <td>
+                    <a href="/candidates/{{ c.id }}" class="view-link">Ver ficha →</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="no-results">
+    <div style="font-size: 3rem; margin-bottom: 1rem;">🔍</div>
+    <h3 style="margin: 0 0 0.5rem 0;">No se encontraron candidatos</h3>
+    <p style="margin: 0;">Intenta ajustar los filtros de búsqueda</p>
+</div>
+{% endif %}
+
+{% endblock %}
